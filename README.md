@@ -1,18 +1,18 @@
 <div align="center">
 
-# ⚡ NEON DRIFT RACER
+# 🏁 APEX DRIFT GP — Sunset Motorsport Stadium
 
-**A stylized cyberpunk arcade drift circuit racer built with Unity 6 (URP) and Blender 5.3.**
+**A vibrant, App Store-style arcade drift racing game built with Unity 6 (URP) and Blender 5.3.**
 
-![Unity 6](https://img.shields.io/badge/Unity-6000.6.11f1-000000?style=for-the-badge&logo=unity&logoColor=00E5FF)
-![URP](https://img.shields.io/badge/Render_Pipeline-URP_3D-00E5FF?style=for-the-badge&logoColor=white)
+![Unity 6](https://img.shields.io/badge/Unity-6000.6.11f1-000000?style=for-the-badge&logo=unity&logoColor=FFD54F)
+![URP](https://img.shields.io/badge/Render_Pipeline-URP_3D-E62E2D?style=for-the-badge&logoColor=white)
 ![Blender](https://img.shields.io/badge/Blender-5.3.0-F5792A?style=for-the-badge&logo=blender&logoColor=white)
-![C#](https://img.shields.io/badge/C%23-Gameplay_%26_Audio-FF2E93?style=for-the-badge&logo=csharp&logoColor=white)
+![C#](https://img.shields.io/badge/C%23-Gameplay_%26_Audio-1E88E5?style=for-the-badge&logo=csharp&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-Asset_Pipeline-FFE14D?style=for-the-badge&logo=python&logoColor=black)
 
 <br/>
 
-![Neon Drift Racer Hero Banner](docs/images/hero_banner.jpg)
+![Apex Drift GP Sunset Motorsport Stadium](docs/images/stadium_hero.jpg)
 
 </div>
 
@@ -20,53 +20,53 @@
 
 ## 🎮 Overview
 
-**Neon Drift Racer** is a fast-paced PC desktop arcade drift racer set on a 684-meter closed neon circuit surrounded by a midnight cyberpunk skyline. Built around a *"everything that scores, glows"* art direction, the game pairs custom-sculpted Blender 3D assets with procedural wet-asphalt PBR textures, HDR Bloom post-processing, real-time lateral-slip drift physics, and a procedural audio synthesizer.
+**APEX DRIFT GP** (formerly *Neon Drift Racer*) is a colorful, golden-hour arcade motorsport festival racer set inside a packed stadium circuit. Race against **3 competitive AI rivals** around a 684-meter tarmac track lined with red-and-white FIA curbs, gravel runoff traps, tire barriers, sponsor boards, towering floodlights, animated LED jumbotrons, palm trees, floating hot-air balloons, and **hundreds of cheering spectators**!
 
 ---
 
 ## ✨ Key Features
 
-- **Real Fishtailing & Lateral-Slip Drift Physics** (`DriftCarController.cs`) — Authentic angular yaw inertia (`yawInertia`) and low drift/handbrake lateral grip let the rear end swing wide into corners, complete with automatic front-wheel counter-steering, Spacebar handbrake kicks, boost pad acceleration, spinning wheels, and suspension pitch/roll.
-- **Wet Mirror-Reflective Circuit & Neon Curbs** (`CyberMaterialFactory.cs`, `TrackMeshGenerator.cs`) — Rain-slicked asphalt paired with a **Realtime `ReflectionProbe`**, alternating **Electric Cyan & Hot Magenta** rumble-strip curbs, dual neon-railed barrier walls, 6 checkpoint gantries, 6 chevron boost pads, and an infinite synthwave grid floor.
-- **Living Cyberpunk Metropolis & Rain** (`AutoSceneBuilder.cs`) — **72 lit skyscrapers** (outer skyline + inner-circuit towers) with glowing neon windows and vertical billboards, an **elevated monorail skybridge** with a glowing cyan train, atmospheric **falling rain streaks**, URP HDR Bloom, ACES Tonemapping, and a 6-sided synthwave skybox.
-- **Underglow, Headlight Beams & Taillight Ribbons** (`DriftVFX.cs`, `AutoSceneBuilder.cs`) — Dual `SpotLight` headlights with additive light-cone beams, bright cyan underglow casting light onto the wet road, sweeping **Hot Magenta taillight light-ribbons**, cyan rear-tire skid trails, and stylized drift smoke.
-- **Hero Drift Chase Camera & Procedural Audio** (`CameraRig.cs`, `AudioManager.cs`) — Low-angle chase camera that swings outside the drift to frame the car's side profile and taillight trails, dynamic speed FOV, plus real-time synthesized engine drone, tire screech, boost sweep, checkpoint blips, and retro synth bassline.
-- **Cyberpunk HUD & Live Minimap** (`HUDController.cs`) — Glassmorphic neon panels with live speedometer + color-shifting fill bar, lap & best-lap timers, pulsing `DRIFT x1.0–5.0` combo multiplier, and a live circuit minimap.
+- **Packed Sunset Motorsport Stadium & Cheering Crowd** (`StadiumBuilder.cs`, `CheeringCrowd.cs`, `StadiumFloodlights.cs`, `JumbotronScreen.cs`) — 10 multi-tier covered grandstands with VIP skyboxes, colorful bucket seats, animated cheering fans who jump & roar louder on drifts/checkpoints/laps, animated LED jumbotrons, fluttering festival flags, palm trees, hot-air balloons, and confetti cannons (`CelebrationVFX.cs`).
+- **Realistic Racing Track & Golden-Hour Atmosphere** (`AtmosphereController.cs`, `ProceduralTextures.cs`, `TrackMeshGenerator.cs`, `TrackSurfaceDetails.cs`) — Weathered racing tarmac with rubber lane wear, FIA red-and-white rumble curbs, warm sand gravel runoff aprons, striped concrete safety walls, red-and-white corner tire stacks, checkered start/finish line, 4-car starting grid, starting lights gantry, sunset skybox, and ACES post-processing.
+- **4 Selectable Car Liveries & 3 Tuning Presets** (`GarageState.cs`, `VehicleData.cs`, `CarVisualRig.cs`) — Glossy **Sunset Red**, **Cobalt Pro**, **Solar Gold**, and **Emerald GT** dual-stripe liveries paired with **Street Drift**, **Pro GT**, and **Nitro Beast** handling setups. Working red brake lights, spinning/counter-steering wheels, and dual nitro exhaust flames!
+- **Real Fishtailing Drift Physics & Nitro System** (`DriftCarController.cs`, `NitroSystem.cs`, `DriftVFX.cs`) — Angular yaw inertia lets the rear end whip smoothly into corners. Drifting fills your **Nitro Tank**; hold **`Shift`** to blast flames ahead! Rubber tire skidmarks, sunlit smoke plumes, and **`R`** quick track respawn included.
+- **Competitive AI Rivals & Live Ranking** (`AIDriverController.cs`, `AIRacerSpawner.cs`, `RacePositionTracker.cs`) — Battle **3 colorful AI cars** on the circuit with corner braking, racing lane variation, and continuous **`1ST / 4`** position tracking.
+- **Multi-Layer Procedural Festival Audio** (`EngineAudio.cs`, `TireAndImpactAudio.cs`, `CrowdAudio.cs`, `FestivalMusic.cs`, `CountdownAudio.cs`) — Virtual 5-speed RPM engine, slip-scaled tire screech, wall thuds, **stadium crowd roar swells**, 3-2-1-GO tones, victory fanfare, and upbeat festival music (**`M`** to mute).
+- **App Store-Grade Menus, HUD & Live Minimap** (`StartMenuUI.cs`, `PauseMenuUI.cs`, `FinishPodiumUI.cs`, `HUDController.cs`, `MinimapPro.cs`, `DriftScoreManager.cs`) — Live orbiting garage camera, livery/setup picker, Trophy Medal podium screen, live drift combo multiplier (`x1.0–5.0`), Nitro & Speed bars, toast banners, and colored minimap showing all 4 racers.
 
 ---
 
 ## 🛠️ 3D Asset Previews (Blender 5.3 Pipeline)
 
-All core 3D geometry and track spline waypoints are procedurally modeled and exported to FBX/JSON via [`blender/build_assets.py`](blender/build_assets.py):
+Core 3D vehicle & track spline geometry are generated and exported via [`blender/build_assets.py`](blender/build_assets.py):
 
-| Cyberpunk Drift Car (`NeonDriftCar.fbx`) | 684m Closed Drift Circuit (`NeonTrack.fbx`) |
+| Sports Drift Coupe (`NeonDriftCar.fbx`) | 684m Closed Circuit (`NeonTrack.fbx`) |
 | :---: | :---: |
-| ![Neon Drift Car 3D Render](docs/images/preview_car.png) | ![Neon Track 3D Render](docs/images/preview_track.png) |
-
-### Art Palette (`Palette.cs`)
-
-| Role | Color | Hex |
-| :--- | :--- | :--- |
-| **Road Asphalt** | Ink Navy | `#111626` |
-| **Track Bounds** | Midnight | `#1E2747` |
-| **Neon Primary** | Electric Cyan (HDR) | `#00E5FF` |
-| **Neon Secondary** | Hot Magenta (HDR) | `#FF2E93` |
-| **Score / Finish** | Laser Gold (HDR) | `#FFE14D` |
-| **Sky / Void** | Abyss | `#080A14` |
+| ![Drift Car 3D Render](docs/images/preview_car.png) | ![Track 3D Render](docs/images/preview_track.png) |
 
 ---
 
-## 🧰 Tools & Technologies Used
+## 📚 Engineering & Design Docs
 
-| Tool / Technology | Version / Package | Role in Project |
+- [Art Direction — Sunset Motorsport Stadium](docs/ART_DIRECTION.md)
+- [Game Architecture — Decoupled Systems & Folders](docs/GAME_ARCHITECTURE.md)
+- [Arcade Drift & Fishtail Physics Specification](docs/PHYSICS_TUNING.md)
+- [URP Stadium & Crowd Optimization Guide](docs/STADIUM_OPTIMIZATION.md)
+- [Procedural Audio Design](docs/AUDIO_DESIGN.md)
+- [UI & UX Flow Guide](docs/UI_AND_UX_GUIDE.md)
+
+---
+
+## 🧰 Tools & Technologies
+
+| Tool / Technology | Version / Package | Role |
 | :--- | :--- | :--- |
-| **Unity Engine** | `6000.6.11f1` | Core 3D game engine, physics (`Rigidbody`), lighting & build target |
-| **Universal Render Pipeline (URP)** | `17.2.6` | HDR rendering, ACES Tonemapping, Bloom, SMAA, Lit/Unlit shaders |
-| **Blender** | `5.3.0` | 3D modeling & FBX export (`NeonDriftCar`, `NeonTrack`, `NeonProps`) |
-| **Python (`bpy`, `bmesh`, `mathutils`)** | Embedded in Blender | Automated procedural mesh modeling, UV mapping, & waypoint JSON export |
-| **C# (.NET / Unity)** | `Assembly-CSharp` | Gameplay physics, procedural textures/audio, VFX, and runtime scene assembly |
-| **Unity Input System & TextMeshPro** | `com.unity.inputsystem`, `com.unity.ugui` | Dual-mode keyboard input handling & crisp vector HUD typography |
-| **Unity CLI & Pipeline** | `unity` `1.1.0`, `com.unity.pipeline` | Headless project scaffolding, package management, & compilation verification |
+| **Unity Engine** | `6000.6.11f1` | Core 3D game engine, physics, lighting, and builds |
+| **Universal Render Pipeline (URP)** | `17.2.6` | PBR Lit/Unlit shaders, ACES Tonemapping, Bloom, SMAA |
+| **Blender** | `5.3.0` | 3D vehicle & track modeling and FBX export |
+| **Python (`bpy`, `bmesh`, `mathutils`)** | Embedded in Blender | Automated procedural asset pipeline & waypoint JSON |
+| **C# (.NET / Unity)** | `Assembly-CSharp` | Modular gameplay, AI, stadium builder, crowd, VFX, audio & UI |
+| **Input System & TextMeshPro** | `com.unity.inputsystem`, `com.unity.ugui` | Responsive dual-mode controls & crisp UI |
 
 ---
 
@@ -75,68 +75,22 @@ All core 3D geometry and track spline waypoints are procedurally modeled and exp
 | Key | Action |
 | :--- | :--- |
 | **`W`** / **`↑`** | Accelerate |
-| **`S`** / **`↓`** | Brake / Reverse |
+| **`S`** / **`↓`** | Brake / Reverse (lights up brake bar) |
 | **`A`** / **`D`** or **`←`** / **`→`** | Steer & Counter-Steer |
-| **`Space`** | Handbrake Drift |
+| **`Space`** | Handbrake Drift (Fishtail!) |
+| **`Shift`** | Fire Nitro Boost |
+| **`R`** | Respawn on Track |
+| **`M`** | Toggle Audio Mute |
 | **`Enter`** | Start Race / Restart |
 | **`Esc`** | Pause / Resume |
 
 ---
 
-## 📁 Project Structure
-
-```text
-neon-drift-racer/
-├── blender/
-│   ├── build_assets.py              # Procedural Blender 3D car, track & props generator
-│   ├── NeonDriftCar.blend           # Source Blender file for the drift car
-│   ├── NeonTrack.blend              # Source Blender file for the 684m circuit
-│   ├── NeonProps.blend              # Source Blender file for gates, boost pads & towers
-│   └── exports/                     # Exported FBX models & track_waypoints.json
-├── docs/
-│   └── images/                      # README hero banner & Blender 3D previews
-├── NeonDriftRacer/                  # Unity 6 URP Project
-│   ├── Assets/
-│   │   ├── Data/                    # track_waypoints.json (180 Unity-space spline points)
-│   │   ├── Materials/               # URP PBR & HDR emissive materials
-│   │   ├── Models/                  # Imported FBX assets
-│   │   ├── Resources/               # Runtime-loaded FBX models & waypoint JSON
-│   │   ├── Scenes/                  # SampleScene.unity
-│   │   ├── Scripts/
-│   │   │   ├── AutoSceneBuilder.cs  # Runtime scene, lighting, post-processing & HUD builder
-│   │   │   ├── CyberMaterialFactory.cs # Procedural textures, skybox & FBX material remapper
-│   │   │   ├── DriftCarController.cs   # Lateral-slip drift physics & wheel animation
-│   │   │   ├── DriftVFX.cs          # Skid trails, tire smoke & boost exhaust trails
-│   │   │   ├── TrackMeshGenerator.cs   # Procedural road, neon curbs & barrier mesh builder
-│   │   │   ├── CameraRig.cs         # Dynamic chase camera with speed FOV
-│   │   │   ├── HUDController.cs     # Speedometer, drift combo & live minimap
-│   │   │   ├── AudioManager.cs      # Procedural synth engine, screech & music
-│   │   │   ├── GameLoop.cs          # Ready / Countdown / Running / Won / Lost state machine
-│   │   │   ├── LapManager.cs        # 6-checkpoint sector & 3-lap timer
-│   │   │   ├── CheckpointGate.cs    # Sector trigger handler
-│   │   │   ├── BoostPad.cs          # Speed boost trigger pad
-│   │   │   ├── TrackWaypoints.cs    # Spline waypoint loader & progress query
-│   │   │   ├── Palette.cs           # Single source of truth for Art Bible colors
-│   │   │   └── Editor/SceneBuilder.cs # Editor menu builder (NeonDrift > Build Complete Scene)
-│   │   └── Settings/                # URP PC/Mobile render pipeline & post-process assets
-│   └── Packages/                    # Unity UPM manifest & lockfile
-└── .gitignore                       # Ignores Unity Library/Temp/Logs & Blender backups
-```
-
----
-
 ## 🚀 Getting Started
 
-1. **Clone the repository:**
+1. Clone the repository:
    ```bash
    git clone https://github.com/Merdikai/neon-drift-racer.git
    ```
-2. **Open in Unity 6:**
-   - Launch **Unity Hub** (`6000.6.11f1` or newer).
-   - Click **Add → Add project from disk** and select the `NeonDriftRacer/` folder.
-3. **Play:**
-   - Open `Assets/Scenes/SampleScene.unity` and press **Play (▶️)** — `AutoSceneBuilder` will automatically assemble the circuit, car, lighting, audio, and HUD.
-   - *(Optional)* Rebuild Blender assets anytime with:
-     ```bash
-     blender --background --python blender/build_assets.py
-     ```
+2. Open **Unity Hub** (`6000.6.11f1` or newer), click **Add → Add project from disk**, and select `NeonDriftRacer/`.
+3. Open `Assets/Scenes/SampleScene.unity` and press **Play (▶️)** — `StadiumGameBootstrap` automatically builds the entire sunlit stadium, cheering fans, AI rivals, audio, and UI!
