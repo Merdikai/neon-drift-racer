@@ -2,35 +2,35 @@ using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>
-/// Manages checkpoints, lap counting, and lap timing.
+/// Manages ordered sector checkpoints, lap counting, lap timing, and RaceEvents broadcasts.
 /// </summary>
 public class LapManager : MonoBehaviour
 {
     public int totalCheckpoints = 6;
     public int totalLaps = 3;
-    public float targetLapTime = 45f; // seconds for gold time
+    public float targetLapTime = 45f;
 
     [Header("Events")]
     public UnityEvent<int> onLapComplete;
     public UnityEvent<int> onCheckpointHit;
     public UnityEvent onRaceFinish;
 
-    // --- state ---
     public int CurrentLap { get; private set; } = 1;
-    public int NextCheckpoint { get; private set; }
+    public int NextCheckpoint => validator != null ? validator.CurrentCheckpoint : 0;
     public float LapTime { get; private set; }
     public float TotalTime { get; private set; }
     public float BestLapTime { get; private set; } = float.MaxValue;
     public bool RaceFinished { get; private set; }
 
     bool raceStarted;
+    LapCheckpointValidator validator;
 
     public void StartRace()
     {
+        validator = new LapCheckpointValidator(totalCheckpoints);
         CurrentLap = 1;
-        NextCheckpoint = 0;
-        LapTime = 0;
-        TotalTime = 0;
+        LapTime = 0f;
+        TotalTime = 0f;
         BestLapTime = float.MaxValue;
         RaceFinished = false;
         raceStarted = true;
@@ -46,26 +46,33 @@ public class LapManager : MonoBehaviour
 
     public void OnCheckpoint(int index)
     {
-        if (!raceStarted || RaceFinished) return;
-        if (index != NextCheckpoint) return;
+        if (!raceStarted || RaceFinished || validator == null) return;
+        if (!validator.TryAdvance(index, out bool lapDone)) return;
 
         onCheckpointHit?.Invoke(index);
-        NextCheckpoint++;
+        RaceEvents.RaiseCheckpointPassed(index);
 
-        if (NextCheckpoint >= totalCheckpoints)
+        if (lapDone)
         {
-            // lap complete
             if (LapTime < BestLapTime) BestLapTime = LapTime;
             onLapComplete?.Invoke(CurrentLap);
+            RaceEvents.RaiseLapCompleted(CurrentLap, LapTime);
 
             CurrentLap++;
-            LapTime = 0;
-            NextCheckpoint = 0;
+            LapTime = 0f;
 
             if (CurrentLap > totalLaps)
             {
                 RaceFinished = true;
                 onRaceFinish?.Invoke();
+            }
+            else if (CurrentLap == totalLaps)
+            {
+                RaceEvents.RaiseToast("FINAL LAP!", Palette.CurbRed);
+            }
+            else
+            {
+                RaceEvents.RaiseToast($"LAP {CurrentLap}!", Palette.ScoreGold);
             }
         }
     }

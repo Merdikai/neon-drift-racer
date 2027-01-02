@@ -105,7 +105,7 @@ public static class SceneBuilder
 
     static void SetupLighting()
     {
-        var lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+        var lights = Object.FindObjectsByType<Light>();
         foreach (var l in lights) Object.DestroyImmediate(l.gameObject);
 
         // Key light (cool directional)
