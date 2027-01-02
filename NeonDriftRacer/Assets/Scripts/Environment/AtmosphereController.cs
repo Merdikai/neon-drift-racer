@@ -11,7 +11,7 @@ public static class AtmosphereController
     public static void Setup()
     {
         // Clear existing directional lights
-        var lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Include);
         foreach (var l in lights)
             if (l.type == LightType.Directional) Object.Destroy(l.gameObject);
 
