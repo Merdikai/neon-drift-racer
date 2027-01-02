@@ -4,9 +4,8 @@ using UnityEngine.InputSystem;
 #endif
 
 /// <summary>
-/// Arcade Drift Car Controller with authentic fishtailing physics:
-/// Angular yaw momentum lets the rear end whip out smoothly into corners (especially with Space handbrake),
-/// while front wheels visually counter-steer into the slide.
+/// Arcade Drift Car Controller with VehicleData tuning presets, angular yaw inertia
+/// for authentic fishtailing, counter-steering wheels, and wall impact events.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
 public class DriftCarController : MonoBehaviour
@@ -18,19 +17,20 @@ public class DriftCarController : MonoBehaviour
     public float reverseSpeed = 16f;
 
     [Header("Fishtail & Drift Physics")]
-    public float steerSpeed = 118f;
+    public float steerSpeed = 122f;
     public float driftYawBoost = 1.42f;
-    public float yawInertia = 9.5f;         // smooth angular momentum for fishtailing
+    public float yawInertia = 9.5f;
     public float normalLateralGrip = 8.5f;
-    public float driftLateralGrip = 1.85f;  // low rear grip = true tail swing!
+    public float driftLateralGrip = 1.85f;
     public float handbrakeGrip = 1.15f;
 
     [Header("Visuals & Suspension")]
-    public float bodyRollAngle = 7.5f;
-    public float bodyPitchAngle = 3.0f;
+    public float bodyRollAngle = 7.0f;
+    public float bodyPitchAngle = 2.8f;
     public float suspensionSpeed = 9f;
 
-    // --- State Properties ---
+    public bool controlsEnabled = true;
+
     public float Speed { get; private set; }
     public float SteerInput { get; private set; }
     public float ThrottleInput { get; private set; }
@@ -46,6 +46,7 @@ public class DriftCarController : MonoBehaviour
     float steerVisualAngle;
     float currentYawRate;
     float boostTimer;
+    float nitroPower = 1.35f;
 
     void Awake()
     {
@@ -60,6 +61,28 @@ public class DriftCarController : MonoBehaviour
         rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
 
         CacheModelParts();
+        ApplyPreset(GarageState.CurrentPreset);
+    }
+
+    void OnEnable() => RaceEvents.OnTuningChanged += OnTuningChanged;
+    void OnDisable() => RaceEvents.OnTuningChanged -= OnTuningChanged;
+
+    void OnTuningChanged(int idx)
+    {
+        if (idx >= 0 && idx < VehicleData.Presets.Length)
+            ApplyPreset(VehicleData.Presets[idx]);
+    }
+
+    public void ApplyPreset(VehicleData d)
+    {
+        if (d == null) return;
+        maxSpeed = d.maxSpeed;
+        acceleration = d.acceleration;
+        brakeForce = d.brakeForce;
+        steerSpeed = d.steerSpeed;
+        driftYawBoost = d.driftYawBoost;
+        driftLateralGrip = d.driftLateralGrip;
+        nitroPower = d.nitroPower;
     }
 
     public void CacheModelParts()
@@ -89,40 +112,42 @@ public class DriftCarController : MonoBehaviour
         SteerInput = 0f;
         HandbrakeInput = false;
 
+        if (controlsEnabled)
+        {
 #if ENABLE_INPUT_SYSTEM
-        var kb = Keyboard.current;
-        if (kb != null)
-        {
-            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) ThrottleInput += 1f;
-            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) ThrottleInput -= 1f;
-            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) SteerInput -= 1f;
-            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) SteerInput += 1f;
-            if (kb.spaceKey.isPressed) HandbrakeInput = true;
-        }
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) ThrottleInput += 1f;
+                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) ThrottleInput -= 1f;
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) SteerInput -= 1f;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) SteerInput += 1f;
+                if (kb.spaceKey.isPressed) HandbrakeInput = true;
+            }
 #endif
-
 #if ENABLE_LEGACY_INPUT_MANAGER
-        if (ThrottleInput == 0f)
-        {
-            ThrottleInput = Input.GetAxisRaw("Vertical");
             if (ThrottleInput == 0f)
             {
-                if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) ThrottleInput += 1f;
-                if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) ThrottleInput -= 1f;
+                ThrottleInput = Input.GetAxisRaw("Vertical");
+                if (ThrottleInput == 0f)
+                {
+                    if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) ThrottleInput += 1f;
+                    if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) ThrottleInput -= 1f;
+                }
             }
-        }
-        if (SteerInput == 0f)
-        {
-            SteerInput = Input.GetAxisRaw("Horizontal");
             if (SteerInput == 0f)
             {
-                if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) SteerInput -= 1f;
-                if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) SteerInput += 1f;
+                SteerInput = Input.GetAxisRaw("Horizontal");
+                if (SteerInput == 0f)
+                {
+                    if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) SteerInput -= 1f;
+                    if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) SteerInput += 1f;
+                }
             }
-        }
-        if (!HandbrakeInput && Input.GetKey(KeyCode.Space))
-            HandbrakeInput = true;
+            if (!HandbrakeInput && Input.GetKey(KeyCode.Space))
+                HandbrakeInput = true;
 #endif
+        }
 
         AnimateWheels();
     }
@@ -130,22 +155,19 @@ public class DriftCarController : MonoBehaviour
     void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
-
         Vector3 horizontalVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
         float forwardSpeed = Vector3.Dot(horizontalVel, transform.forward);
         float lateralSpeed = Vector3.Dot(horizontalVel, transform.right);
 
-        float topSpeed = boostTimer > 0f ? maxSpeed * 1.4f : maxSpeed;
+        float topSpeed = boostTimer > 0f ? maxSpeed * nitroPower : maxSpeed;
         if (boostTimer > 0f) boostTimer -= dt;
 
-        // Forward Drive / Brake
         if (boostTimer > 0f)
         {
             forwardSpeed = Mathf.MoveTowards(forwardSpeed, topSpeed, acceleration * 1.9f * dt);
         }
         else if (ThrottleInput > 0.05f)
         {
-            // Slight speed scrub while sliding hard, then snap acceleration on exit!
             float driftDrag = IsDrifting ? 0.96f : 1f;
             forwardSpeed = Mathf.MoveTowards(forwardSpeed, topSpeed * ThrottleInput * driftDrag, acceleration * dt);
         }
@@ -157,20 +179,17 @@ public class DriftCarController : MonoBehaviour
         }
         else
         {
-            forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, acceleration * 0.30f * dt);
+            forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, acceleration * 0.34f * dt);
         }
 
-        // Compute slip angle between car's nose and actual velocity vector
         float rawAngle = horizontalVel.sqrMagnitude > 4f
             ? Vector3.SignedAngle(transform.forward, horizontalVel.normalized, Vector3.up)
             : 0f;
 
-        // Fishtail / Drift detection: steering hard at speed, holding Space, or carrying >8 deg slip angle
         bool initiating = Mathf.Abs(forwardSpeed) > 10f && (HandbrakeInput || Mathf.Abs(SteerInput) > 0.5f);
         IsDrifting = (initiating && Mathf.Abs(SteerInput) > 0.1f) || (Mathf.Abs(rawAngle) > 8f && Mathf.Abs(forwardSpeed) > 8f);
         DriftAngle = rawAngle;
 
-        // Smooth Yaw Rate with Angular Inertia -> creates natural fishtail whip & counter-steer!
         float speedFactor = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 7f);
         float dir = forwardSpeed >= 0f ? 1f : -1f;
         float yawMul = HandbrakeInput ? driftYawBoost * 1.15f : (IsDrifting ? driftYawBoost : 1f);
@@ -180,18 +199,13 @@ public class DriftCarController : MonoBehaviour
         if (Mathf.Abs(currentYawRate) > 0.05f)
             rb.MoveRotation(rb.rotation * Quaternion.Euler(0f, currentYawRate * dt, 0f));
 
-        // Lateral Grip: low grip during drift / handbrake lets the tail swing wide!
         float grip = HandbrakeInput ? handbrakeGrip : (IsDrifting ? driftLateralGrip : normalLateralGrip);
-        lateralSpeed = Mathf.Lerp(lateralSpeed, 0f, grip * dt);
-
-        // Clamp max sideways slide so fishtails stay controllable & fun
-        lateralSpeed = Mathf.Clamp(lateralSpeed, -28f, 28f);
+        lateralSpeed = Mathf.Clamp(Mathf.Lerp(lateralSpeed, 0f, grip * dt), -26f, 26f);
 
         Vector3 newHorizontal = transform.forward * forwardSpeed + transform.right * lateralSpeed;
         rb.linearVelocity = new Vector3(newHorizontal.x, rb.linearVelocity.y, newHorizontal.z);
         Speed = forwardSpeed;
 
-        // Visual Suspension Roll & Pitch
         if (bodyVisual != null)
         {
             float rollSource = IsDrifting ? Mathf.Clamp(DriftAngle / 28f, -1.2f, 1.2f) : SteerInput;
@@ -206,12 +220,18 @@ public class DriftCarController : MonoBehaviour
         }
     }
 
+    void OnCollisionEnter(Collision collision)
+    {
+        float impact = collision.relativeVelocity.magnitude;
+        if (impact > 6f)
+            RaceEvents.RaiseWallImpact(Mathf.Clamp01(impact / 28f));
+    }
+
     void AnimateWheels()
     {
         float dt = Time.deltaTime;
         wheelSpinAngle += (Speed / 0.36f) * Mathf.Rad2Deg * dt;
 
-        // Front wheels visibly counter-steer into the fishtail slide!
         float targetSteer = IsDrifting && Mathf.Abs(SteerInput) < 0.2f
             ? Mathf.Clamp(DriftAngle * 0.85f, -32f, 32f)
             : SteerInput * 28f;
