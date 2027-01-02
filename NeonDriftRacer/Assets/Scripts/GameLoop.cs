@@ -5,15 +5,15 @@ using UnityEngine.InputSystem;
 #endif
 
 /// <summary>
-/// Game state machine: Ready → Countdown → Running → Won/Lost.
-/// Supports both Input System package and legacy Input Manager.
+/// Game state machine: Ready -> Countdown -> Running -> Won/Lost/Paused.
+/// Coordinates player car lock, AI rival release, and RaceEvents.
 /// </summary>
 public class GameLoop : MonoBehaviour
 {
     public enum RunState { Ready, Countdown, Running, Won, Lost, Paused }
 
     public float countdownDuration = 3f;
-    public float maxRaceTime = 300f; // 5 minutes
+    public float maxRaceTime = 300f;
 
     [Header("References")]
     public DriftCarController car;
@@ -31,15 +31,13 @@ public class GameLoop : MonoBehaviour
     public float CountdownTimer { get; private set; }
 
     RunState stateBeforePause;
+    int lastTick = -1;
 
     void Start()
     {
         if (car == null) car = FindAnyObjectByType<DriftCarController>();
         if (lapManager == null) lapManager = FindAnyObjectByType<LapManager>();
-
-        if (lapManager != null)
-            lapManager.onRaceFinish.AddListener(OnRaceFinished);
-
+        if (lapManager != null) lapManager.onRaceFinish.AddListener(OnRaceFinished);
         SetState(RunState.Ready);
     }
 
@@ -56,7 +54,6 @@ public class GameLoop : MonoBehaviour
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) enterPressed = true;
         }
 #endif
-
 #if ENABLE_LEGACY_INPUT_MANAGER
         if (!escapePressed && Input.GetKeyDown(KeyCode.Escape)) escapePressed = true;
         if (!enterPressed && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) enterPressed = true;
@@ -64,10 +61,8 @@ public class GameLoop : MonoBehaviour
 
         if (escapePressed)
         {
-            if (State == RunState.Paused)
-                Resume();
-            else if (State == RunState.Running)
-                Pause();
+            if (State == RunState.Paused) Resume();
+            else if (State == RunState.Running) Pause();
         }
 
         if (State == RunState.Ready && enterPressed)
@@ -77,18 +72,21 @@ public class GameLoop : MonoBehaviour
         {
             CountdownTimer -= Time.deltaTime;
             int tick = Mathf.CeilToInt(CountdownTimer);
-            onCountdownTick?.Invoke(tick);
-            if (CountdownTimer <= 0)
+            if (tick != lastTick)
+            {
+                lastTick = tick;
+                onCountdownTick?.Invoke(tick);
+                RaceEvents.RaiseCountdownTick(tick);
+            }
+            if (CountdownTimer <= 0f)
                 BeginRace();
         }
 
-        if (State == RunState.Running)
+        if (State == RunState.Running && lapManager != null && lapManager.TotalTime > maxRaceTime)
         {
-            if (lapManager != null && lapManager.TotalTime > maxRaceTime)
-            {
-                SetState(RunState.Lost);
-                onLose?.Invoke();
-            }
+            SetState(RunState.Lost);
+            onLose?.Invoke();
+            RaceEvents.RaiseRaceFinished(4, lapManager.TotalTime);
         }
 
         if ((State == RunState.Won || State == RunState.Lost) && enterPressed)
@@ -98,39 +96,57 @@ public class GameLoop : MonoBehaviour
     public void StartCountdown()
     {
         CountdownTimer = countdownDuration;
+        lastTick = -1;
+        if (car != null) car.controlsEnabled = false;
+        SetAIActive(false);
         SetState(RunState.Countdown);
         onCountdownStart?.Invoke();
     }
 
     void BeginRace()
     {
+        if (car != null) car.controlsEnabled = true;
+        SetAIActive(true);
         SetState(RunState.Running);
         lapManager?.StartRace();
         onRaceStart?.Invoke();
+        RaceEvents.RaiseCountdownTick(0);
+        RaceEvents.RaiseToast("GO! GO! GO!", Palette.FestivalLime);
     }
 
     void OnRaceFinished()
     {
+        if (car != null) car.controlsEnabled = false;
+        SetAIActive(false);
         SetState(RunState.Won);
         onWin?.Invoke();
+        var tracker = FindAnyObjectByType<RacePositionTracker>();
+        int rank = tracker != null ? tracker.PlayerRank : 1;
+        RaceEvents.RaiseRaceFinished(rank, lapManager != null ? lapManager.TotalTime : 0f);
+    }
+
+    void SetAIActive(bool active)
+    {
+        foreach (var ai in StadiumGameBootstrap.ActiveRivals)
+            if (ai != null) ai.raceActive = active;
     }
 
     public void Pause()
     {
         stateBeforePause = State;
         SetState(RunState.Paused);
-        Time.timeScale = 0;
+        Time.timeScale = 0f;
     }
 
     public void Resume()
     {
-        Time.timeScale = 1;
+        Time.timeScale = 1f;
         SetState(stateBeforePause);
     }
 
     public void Restart()
     {
-        Time.timeScale = 1;
+        Time.timeScale = 1f;
         UnityEngine.SceneManagement.SceneManager.LoadScene(
             UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
     }
@@ -139,5 +155,6 @@ public class GameLoop : MonoBehaviour
     {
         State = s;
         onStateChange?.Invoke(s);
+        RaceEvents.RaiseRaceStateChanged(s);
     }
 }
