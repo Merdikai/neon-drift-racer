@@ -3,8 +3,8 @@ using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// Drives the Cyberpunk HUD: speedometer + fill bar, lap/timer panels,
-/// drift multiplier pop, live circuit minimap, and race state prompts.
+/// App Store-grade In-Race HUD:
+/// Position (1st/4), Lap, Timers, Drift Score, Speedometer, Nitro Bar, Combo Pop & Toasts.
 /// </summary>
 public class HUDController : MonoBehaviour
 {
@@ -13,120 +13,118 @@ public class HUDController : MonoBehaviour
     public LapManager lapManager;
     public GameLoop gameLoop;
     public TrackWaypoints trackWaypoints;
+    public DriftScoreManager scoreManager;
+    public RacePositionTracker positionTracker;
+    public NitroSystem nitroSystem;
 
     [Header("UI Elements")]
+    public GameObject hudGroup;
+    public TextMeshProUGUI rankText;
     public TextMeshProUGUI speedText;
     public Image speedBarFill;
+    public Image nitroBarFill;
     public TextMeshProUGUI lapText;
     public TextMeshProUGUI timerText;
     public TextMeshProUGUI bestLapText;
+    public TextMeshProUGUI scoreText;
     public TextMeshProUGUI driftText;
     public TextMeshProUGUI countdownText;
+    public TextMeshProUGUI toastText;
     public TextMeshProUGUI messageText;
 
-    [Header("Minimap")]
-    public RectTransform minimapDot;
-    public float minimapSize = 160f;
-    Vector2 mapMin, mapMax;
-
-    [Header("Drift Multiplier")]
-    public float driftMultiplierGrowRate = 0.65f;
-    public float driftMultiplierDecayDelay = 0.9f;
-
-    float driftMultiplier = 1f;
-    float driftDecayTimer;
+    float toastTimer;
 
     void Start()
     {
         if (car == null) car = FindAnyObjectByType<DriftCarController>();
         if (lapManager == null) lapManager = FindAnyObjectByType<LapManager>();
         if (gameLoop == null) gameLoop = FindAnyObjectByType<GameLoop>();
-        if (trackWaypoints == null) trackWaypoints = FindAnyObjectByType<TrackWaypoints>();
-
-        ComputeMinimapBounds();
+        if (scoreManager == null) scoreManager = FindAnyObjectByType<DriftScoreManager>();
+        if (positionTracker == null) positionTracker = FindAnyObjectByType<RacePositionTracker>();
+        if (nitroSystem == null && car != null) nitroSystem = car.GetComponent<NitroSystem>();
     }
 
-    void ComputeMinimapBounds()
+    void OnEnable()
     {
-        if (trackWaypoints == null || trackWaypoints.waypoints.Count == 0) return;
-        float minX = float.MaxValue, maxX = float.MinValue;
-        float minZ = float.MaxValue, maxZ = float.MinValue;
-        foreach (var wp in trackWaypoints.waypoints)
-        {
-            if (wp.pos.x < minX) minX = wp.pos.x;
-            if (wp.pos.x > maxX) maxX = wp.pos.x;
-            if (wp.pos.z < minZ) minZ = wp.pos.z;
-            if (wp.pos.z > maxZ) maxZ = wp.pos.z;
-        }
-        float pad = 18f;
-        mapMin = new Vector2(minX - pad, minZ - pad);
-        mapMax = new Vector2(maxX + pad, maxZ + pad);
+        RaceEvents.OnToastMessage += ShowToast;
+        RaceEvents.OnRaceStateChanged += OnState;
+    }
+
+    void OnDisable()
+    {
+        RaceEvents.OnToastMessage -= ShowToast;
+        RaceEvents.OnRaceStateChanged -= OnState;
+    }
+
+    void OnState(GameLoop.RunState s)
+    {
+        if (hudGroup != null)
+            hudGroup.SetActive(s == GameLoop.RunState.Running || s == GameLoop.RunState.Countdown);
+    }
+
+    void ShowToast(string msg, Color col)
+    {
+        if (toastText == null) return;
+        toastText.text = msg;
+        toastText.color = col;
+        toastText.gameObject.SetActive(true);
+        toastTimer = 2.0f;
     }
 
     void Update()
     {
         if (car == null || lapManager == null || gameLoop == null) return;
 
-        // Speed & Bar
+        // Rank
+        if (rankText && positionTracker != null)
+        {
+            int r = positionTracker.PlayerRank;
+            string sfx = r == 1 ? "ST" : (r == 2 ? "ND" : (r == 3 ? "RD" : "TH"));
+            rankText.text = $"{r}<size=55%>{sfx}</size> <size=42%><color=#B6C2D9>/ {positionTracker.TotalRacers}</color></size>";
+        }
+
+        // Speed & Bars
         float absSpeed = Mathf.Abs(car.Speed);
-        float kph = absSpeed * 3.6f;
-        if (speedText) speedText.text = $"{kph:F0}<size=45%> KM/H</size>";
+        if (speedText) speedText.text = $"{absSpeed * 3.6f:F0}<size=42%> KM/H</size>";
 
         if (speedBarFill)
         {
-            float norm = Mathf.Clamp01(absSpeed / (car.maxSpeed * 1.3f));
-            speedBarFill.fillAmount = norm;
+            float n = Mathf.Clamp01(absSpeed / (car.maxSpeed * 1.32f));
+            speedBarFill.fillAmount = n;
             speedBarFill.color = car.IsBoosting
                 ? Palette.ScoreGold
-                : Color.Lerp(Palette.NeonCyan, Palette.NeonMagenta, norm);
+                : Color.Lerp(Palette.NeonCyan, Palette.CurbRed, n);
         }
 
-        // Lap & Timer
-        if (lapText) lapText.text = $"LAP  <color=#00E5FF>{lapManager.CurrentLap}</color>/{lapManager.totalLaps}";
-        if (timerText) timerText.text = FormatTime(lapManager.LapTime);
+        if (nitroBarFill && nitroSystem != null)
+        {
+            nitroBarFill.fillAmount = nitroSystem.Normalized;
+            nitroBarFill.color = nitroSystem.IsFiring ? Palette.CurbRed : Palette.ScoreGold;
+        }
 
+        // Lap & Timers
+        if (lapText) lapText.text = $"LAP {lapManager.CurrentLap}/{lapManager.totalLaps}";
+        if (timerText) timerText.text = Fmt(lapManager.LapTime);
         if (bestLapText)
-        {
-            bestLapText.text = lapManager.BestLapTime < float.MaxValue
-                ? $"BEST  {FormatTime(lapManager.BestLapTime)}"
-                : "BEST  --:--.---";
-        }
+            bestLapText.text = lapManager.BestLapTime < float.MaxValue ? $"BEST {Fmt(lapManager.BestLapTime)}" : "BEST --:--.---";
 
-        // Drift multiplier
-        if (car.IsDrifting)
-        {
-            driftMultiplier = Mathf.Min(driftMultiplier + driftMultiplierGrowRate * Time.deltaTime, 5f);
-            driftDecayTimer = driftMultiplierDecayDelay;
-        }
-        else
-        {
-            driftDecayTimer -= Time.deltaTime;
-            if (driftDecayTimer <= 0f)
-                driftMultiplier = Mathf.Lerp(driftMultiplier, 1f, 3.5f * Time.deltaTime);
-        }
+        if (scoreText && scoreManager != null)
+            scoreText.text = $"SCORE {scoreManager.TotalScore:N0}";
 
-        if (driftText)
+        // Live Drift Combo Badge
+        if (driftText && scoreManager != null)
         {
-            if (driftMultiplier > 1.08f)
+            if (scoreManager.CurrentDriftPoints > 25)
             {
                 driftText.gameObject.SetActive(true);
-                driftText.text = $"DRIFT  x{driftMultiplier:F1}";
-                driftText.color = Color.Lerp(Palette.NeonCyan, Palette.NeonMagenta, (driftMultiplier - 1f) / 4f);
-                float pulse = 1f + Mathf.Sin(Time.time * 12f) * 0.04f;
-                driftText.transform.localScale = Vector3.one * pulse;
+                driftText.text = $"DRIFT  x{scoreManager.CurrentMultiplier:F1}\n<size=68%>+{scoreManager.CurrentDriftPoints:N0}</size>";
+                driftText.color = Color.Lerp(Palette.NeonCyan, Palette.ScoreGold, (scoreManager.CurrentMultiplier - 1f) / 4f);
+                driftText.transform.localScale = Vector3.one * (1f + Mathf.Sin(Time.time * 12f) * 0.045f);
             }
             else
             {
                 driftText.gameObject.SetActive(false);
             }
-        }
-
-        // Minimap Dot
-        if (minimapDot != null && mapMax.x > mapMin.x)
-        {
-            float nx = Mathf.InverseLerp(mapMin.x, mapMax.x, car.transform.position.x);
-            float ny = Mathf.InverseLerp(mapMin.y, mapMax.y, car.transform.position.z);
-            minimapDot.anchoredPosition = new Vector2((nx - 0.5f) * minimapSize, (ny - 0.5f) * minimapSize);
         }
 
         // Countdown
@@ -137,7 +135,7 @@ public class HUDController : MonoBehaviour
                 countdownText.gameObject.SetActive(true);
                 int t = Mathf.CeilToInt(gameLoop.CountdownTimer);
                 countdownText.text = t > 0 ? t.ToString() : "GO!";
-                countdownText.color = t > 0 ? Palette.ScoreGold : Palette.NeonCyan;
+                countdownText.color = t > 0 ? Palette.ScoreGold : Palette.FestivalLime;
             }
             else
             {
@@ -145,37 +143,13 @@ public class HUDController : MonoBehaviour
             }
         }
 
-        // Message
-        if (messageText)
+        // Toast decay
+        if (toastText && toastTimer > 0f)
         {
-            switch (gameLoop.State)
-            {
-                case GameLoop.RunState.Ready:
-                    messageText.gameObject.SetActive(true);
-                    messageText.text = "NEON DRIFT CIRCUIT\n<size=65%>PRESS <color=#00E5FF>ENTER</color> TO START RACE\n<color=#8FA3CC>WASD / ARROWS: DRIVE  •  SPACE: DRIFT</color></size>";
-                    messageText.color = Palette.UIText;
-                    break;
-                case GameLoop.RunState.Won:
-                    messageText.gameObject.SetActive(true);
-                    messageText.text = $"RACE COMPLETE!\nTOTAL: {FormatTime(lapManager.TotalTime)}\n<size=65%>PRESS ENTER TO RESTART</size>";
-                    messageText.color = Palette.ScoreGold;
-                    break;
-                case GameLoop.RunState.Lost:
-                    messageText.gameObject.SetActive(true);
-                    messageText.text = "TIME'S UP!\n<size=65%>PRESS ENTER TO RESTART</size>";
-                    messageText.color = Palette.NeonMagenta;
-                    break;
-                default:
-                    messageText.gameObject.SetActive(false);
-                    break;
-            }
+            toastTimer -= Time.deltaTime;
+            if (toastTimer <= 0f) toastText.gameObject.SetActive(false);
         }
     }
 
-    string FormatTime(float t)
-    {
-        int min = (int)(t / 60f);
-        float sec = t % 60f;
-        return $"{min:D2}:{sec:06.3F}";
-    }
+    string Fmt(float t) => $"{(int)(t / 60f):D2}:{(t % 60f):06.3F}";
 }
